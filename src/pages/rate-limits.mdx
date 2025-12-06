@@ -1,0 +1,106 @@
+export const description =
+  'Understand how rate limiting works in the GDS Ultra API.'
+
+# Rate Limits
+
+The GDS Ultra API implements rate limiting to ensure fair usage and maintain service quality for all users. {{ className: 'lead' }}
+
+## Overview
+
+Rate limits prevent abuse and ensure the API remains fast and reliable for everyone. Your limits depend on your subscription plan.
+
+## Rate Limit Tiers
+
+Your rate limits depend on your subscription plan:
+
+- **Free Tier**: 60 requests/minute, 1,000 requests/hour, 10,000 requests/day
+- **Starter Plan ($29/month)**: 300 requests/minute, 10,000 requests/hour, 100,000 requests/day
+- **Pro Plan ($99/month)**: 1,000 requests/minute, 50,000 requests/hour, 500,000 requests/day
+- **Enterprise**: Custom limits based on your needs
+
+## Rate Limit Headers
+
+Every API response includes headers showing your current rate limit status:
+
+```http
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 45
+X-RateLimit-Reset: 1638835200
+```
+
+- **X-RateLimit-Limit**: The maximum number of requests allowed in the current window
+- **X-RateLimit-Remaining**: The number of requests remaining in the current window
+- **X-RateLimit-Reset**: Unix timestamp when the rate limit resets
+
+## Handling Rate Limits
+
+When you exceed your rate limit, the API returns a `429 Too Many Requests` response:
+
+```json {{ title: 'Rate Limit Response' }}
+{
+  "error": "Too Many Requests",
+  "message": "Rate limit exceeded. Please try again later.",
+  "retry_after": 30
+}
+```
+
+The response includes a `Retry-After` header indicating how many seconds to wait before making another request.
+
+## Best Practices
+
+### Check Headers
+
+Always check the rate limit headers and implement backoff logic:
+
+```javascript
+const response = await fetch(url, options)
+
+const remaining = response.headers.get('X-RateLimit-Remaining')
+
+if (remaining < 10) {
+  console.warn('Approaching rate limit!')
+}
+```
+
+### Implement Retry Logic
+
+Use exponential backoff when you hit rate limits:
+
+```javascript
+async function fetchWithRetry(url, options, retries = 3) {
+  try {
+    return await fetch(url, options)
+  } catch (error) {
+    if (error.status === 429 && retries > 0) {
+      await sleep(2 ** (3 - retries) * 1000)
+      return fetchWithRetry(url, options, retries - 1)
+    }
+    throw error
+  }
+}
+```
+
+### Batch Requests
+
+Where possible, batch multiple operations into single requests to reduce API calls.
+
+### Cache Responses
+
+Cache API responses when appropriate to reduce unnecessary requests.
+
+## Increasing Limits
+
+If you consistently hit rate limits, consider:
+
+1. **Upgrading your plan** - Higher tiers get higher limits
+2. **Contacting support** - Enterprise plans can get custom limits
+3. **Optimizing your code** - Reduce unnecessary API calls
+
+<div className="not-prose">
+  <Button
+    href="http://localhost/developer"
+    variant="text"
+    arrow="right"
+    children="View your current limits"
+  />
+</div>

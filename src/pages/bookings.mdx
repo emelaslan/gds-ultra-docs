@@ -1,0 +1,368 @@
+export const description =
+  'Learn how to create, retrieve, update, and manage hotel bookings with the GDS Ultra API.'
+
+# Bookings
+
+The Bookings API allows you to programmatically create and manage hotel reservations. {{ className: 'lead' }}
+
+## The Booking Model
+
+The booking model contains all the information about a hotel reservation, including dates, guests, pricing, and status.
+
+### Properties
+
+- **id** `string` - Unique identifier for the booking
+- **customer_id** `integer` - ID of the customer who made the booking
+- **hotel_id** `integer` - ID of the hotel
+- **check_in** `string` - Check-in date (YYYY-MM-DD)
+- **check_out** `string` - Check-out date (YYYY-MM-DD)
+- **rooms** `integer` - Number of rooms booked
+- **guests** `integer` - Total number of guests
+- **total_price** `number` - Total price in USD
+- **status** `string` - Booking status: `pending`, `confirmed`, `cancelled`
+- **created_at** `string` - ISO 8601 timestamp
+- **updated_at** `string` - ISO 8601 timestamp
+
+---
+
+## List All Bookings {{ tag: 'GET', label: '/v1/bookings' }}
+
+<Row>
+  <Col>
+
+    This endpoint allows you to retrieve a paginated list of all your bookings.
+
+    ### Optional Parameters
+
+    - **page** `integer` - Page number (default: 1)
+    - **per_page** `integer` - Results per page (default: 15, max: 100)
+    - **status** `string` - Filter by status: `pending`, `confirmed`, `cancelled`
+    - **customer_id** `integer` - Filter by customer
+    - **check_in_after** `string` - Filter by check-in date (YYYY-MM-DD)
+
+  </Col>
+  <Col sticky>
+
+    <CodeGroup title="Request" tag="GET" label="/v1/bookings">
+
+    ```bash {{ title: 'cURL' }}
+    curl -G http://localhost/api/v1/bookings \
+      -H "X-API-Key: gds_your_api_key_here" \
+      -d page=1 \
+      -d per_page=15
+    ```
+
+    ```js
+    const response = await fetch('http://localhost/api/v1/bookings?page=1&per_page=15', {
+      headers: {
+        'X-API-Key': 'gds_your_api_key_here'
+      }
+    })
+
+    const { data, meta } = await response.json()
+    ```
+
+    ```python
+    import requests
+
+    headers = {'X-API-Key': 'gds_your_api_key_here'}
+    params = {'page': 1, 'per_page': 15}
+
+    response = requests.get(
+        'http://localhost/api/v1/bookings',
+        headers=headers,
+        params=params
+    )
+
+    data = response.json()
+    ```
+
+    ```php
+    <?php
+
+    $client = new \GuzzleHttp\Client();
+
+    $response = $client->get('http://localhost/api/v1/bookings', [
+        'headers' => ['X-API-Key' => 'gds_your_api_key_here'],
+        'query' => ['page' => 1, 'per_page' => 15]
+    ]);
+
+    $bookings = json_decode($response->getBody(), true);
+    ```
+
+    </CodeGroup>
+
+    ```json {{ title: 'Response' }}
+    {
+      "data": [
+        {
+          "id": "BK-12345",
+          "customer_id": 101,
+          "hotel_id": 50,
+          "check_in": "2025-12-10",
+          "check_out": "2025-12-15",
+          "rooms": 2,
+          "guests": 4,
+          "total_price": 850.00,
+          "status": "confirmed",
+          "created_at": "2025-12-01T10:00:00Z",
+          "updated_at": "2025-12-01T10:00:00Z"
+        }
+      ],
+      "meta": {
+        "total": 156,
+        "per_page": 15,
+        "current_page": 1,
+        "last_page": 11
+      }
+    }
+    ```
+
+  </Col>
+</Row>
+
+---
+
+## Create a Booking {{ tag: 'POST', label: '/v1/bookings' }}
+
+<Row>
+  <Col>
+
+    This endpoint allows you to create a new booking.
+
+    ### Required Parameters
+
+    - **customer_id** `integer` - ID of the customer
+    - **hotel_id** `integer` - ID of the hotel
+    - **check_in** `string` - Check-in date (YYYY-MM-DD)
+    - **check_out** `string` - Check-out date (YYYY-MM-DD)
+    - **rooms** `integer` - Number of rooms (min: 1)
+    - **guests** `integer` - Number of guests (min: 1)
+
+  </Col>
+  <Col sticky>
+
+    <CodeGroup title="Request" tag="POST" label="/v1/bookings">
+
+    ```bash {{ title: 'cURL' }}
+    curl -X POST http://localhost/api/v1/bookings \
+      -H "X-API-Key: gds_your_api_key_here" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "customer_id": 101,
+        "hotel_id": 50,
+        "check_in": "2025-12-10",
+        "check_out": "2025-12-15",
+        "rooms": 2,
+        "guests": 4
+      }'
+    ```
+
+    ```js
+    const response = await fetch('http://localhost/api/v1/bookings', {
+      method: 'POST',
+      headers: {
+        'X-API-Key': 'gds_your_api_key_here',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        customer_id: 101,
+        hotel_id: 50,
+        check_in: '2025-12-10',
+        check_out: '2025-12-15',
+        rooms: 2,
+        guests: 4
+      })
+    })
+
+    const { data } = await response.json()
+    ```
+
+    </CodeGroup>
+
+    ```json {{ title: 'Response' }}
+    {
+      "data": {
+        "id": "BK-67890",
+        "customer_id": 101,
+        "hotel_id": 50,
+        "check_in": "2025-12-10",
+        "check_out": "2025-12-15",
+        "rooms": 2,
+        "guests": 4,
+        "total_price": 850.00,
+        "status": "pending",
+        "created_at": "2025-12-06T03:00:00Z",
+        "updated_at": "2025-12-06T03:00:00Z"
+      },
+      "message": "Booking created successfully"
+    }
+    ```
+
+  </Col>
+</Row>
+
+---
+
+## Retrieve a Booking {{ tag: 'GET', label: '/v1/bookings/:id' }}
+
+<Row>
+  <Col>
+
+    This endpoint allows you to retrieve a specific booking by its ID.
+
+  </Col>
+  <Col sticky>
+
+    <CodeGroup title="Request" tag="GET" label="/v1/bookings/BK-12345">
+
+    ```bash {{ title: 'cURL' }}
+    curl http://localhost/api/v1/bookings/BK-12345 \
+      -H "X-API-Key: gds_your_api_key_here"
+    ```
+
+    ```js
+    const response = await fetch('http://localhost/api/v1/bookings/BK-12345', {
+      headers: {
+        'X-API-Key': 'gds_your_api_key_here'
+      }
+    })
+
+    const { data } = await response.json()
+    ```
+
+    </CodeGroup>
+
+    ```json {{ title: 'Response' }}
+    {
+      "data": {
+        "id": "BK-12345",
+        "customer_id": 101,
+        "hotel_id": 50,
+        "check_in": "2025-12-10",
+        "check_out": "2025-12-15",
+        "rooms": 2,
+        "guests": 4,
+        "total_price": 850.00,
+        "status": "confirmed",
+        "created_at": "2025-12-01T10:00:00Z",
+        "updated_at": "2025-12-01T10:00:00Z"
+      }
+    }
+    ```
+
+  </Col>
+</Row>
+
+---
+
+## Update a Booking {{ tag: 'PUT', label: '/v1/bookings/:id' }}
+
+<Row>
+  <Col>
+
+    This endpoint allows you to update an existing booking.
+
+    ### Optional Parameters
+
+    - **check_in** `string` - New check-in date
+    - **check_out** `string` - New check-out date
+    - **rooms** `integer` - Update number of rooms
+    - **guests** `integer` - Update number of guests
+    - **status** `string` - Update status
+
+  </Col>
+  <Col sticky>
+
+    <CodeGroup title="Request" tag="PUT" label="/v1/bookings/BK-12345">
+
+    ```bash {{ title: 'cURL' }}
+    curl -X PUT http://localhost/api/v1/bookings/BK-12345 \
+      -H "X-API-Key: gds_your_api_key_here" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "rooms": 3,
+        "guests": 6
+      }'
+    ```
+
+    ```js
+    const response = await fetch('http://localhost/api/v1/bookings/BK-12345', {
+      method: 'PUT',
+      headers: {
+        'X-API-Key': 'gds_your_api_key_here',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        rooms: 3,
+        guests: 6
+      })
+    })
+
+    const { data } = await response.json()
+    ```
+
+    </CodeGroup>
+
+    ```json {{ title: 'Response' }}
+    {
+      "data": {
+        "id": "BK-12345",
+        "customer_id": 101,
+        "hotel_id": 50,
+        "check_in": "2025-12-10",
+        "check_out": "2025-12-15",
+        "rooms": 3,
+        "guests": 6,
+        "total_price": 1275.00,
+        "status": "confirmed",
+        "created_at": "2025-12-01T10:00:00Z",
+        "updated_at": "2025-12-06T03:30:00Z"
+      },
+      "message": "Booking updated successfully"
+    }
+    ```
+
+  </Col>
+</Row>
+
+---
+
+## Cancel a Booking {{ tag: 'DELETE', label: '/v1/bookings/:id' }}
+
+<Row>
+  <Col>
+
+    This endpoint allows you to cancel a booking.
+
+  </Col>
+  <Col sticky>
+
+    <CodeGroup title="Request" tag="DELETE" label="/v1/bookings/BK-12345">
+
+    ```bash {{ title: 'cURL' }}
+    curl -X DELETE http://localhost/api/v1/bookings/BK-12345 \
+      -H "X-API-Key: gds_your_api_key_here"
+    ```
+
+    ```js
+    const response = await fetch('http://localhost/api/v1/bookings/BK-12345', {
+      method: 'DELETE',
+      headers: {
+        'X-API-Key': 'gds_your_api_key_here'
+      }
+    })
+
+    const result = await response.json()
+    ```
+
+    </CodeGroup>
+
+    ```json {{ title: 'Response' }}
+    {
+      "message": "Booking cancelled successfully"
+    }
+    ```
+
+  </Col>
+</Row>

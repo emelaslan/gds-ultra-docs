@@ -1,67 +1,156 @@
 export const description =
-  'In this guide, we will talk about what happens when something goes wrong while you work with the API.'
+  'Learn about error codes and how to handle them in the GDS Ultra API.'
 
 # Errors
 
-In this guide, we will talk about what happens when something goes wrong while you work with the API. Mistakes happen, and mostly they will be yours, not ours. Let's look at some status codes and error types you might encounter. {{ className: 'lead' }}
+The GDS Ultra API uses standard HTTP status codes to indicate success or failure of requests. {{ className: 'lead' }}
 
-You can tell if your request was successful by checking the status code when receiving an API response. If a response comes back unsuccessful, you can use the error type and error message to figure out what has gone wrong and do some rudimentary debugging (before contacting support).
+## HTTP Status Codes
 
-<Note>
-  Before reaching out to support with an error, please be aware that 99% of all
-  reported errors are, in fact, user errors. Therefore, please carefully check
-  your code before contacting Protocol support.
-</Note>
+- **200 OK**: The request succeeded
+- **201 Created**: A resource was successfully created
+- **400 Bad Request**: The request was malformed or invalid
+- **401 Unauthorized**: Invalid or missing API key
+- **403 Forbidden**: Valid API key but insufficient permissions
+- **404 Not Found**: The requested resource doesn't exist
+- **422 Unprocessable Entity**: Validation failed on the request data
+- **429 Too Many Requests**: Rate limit exceeded
+- **500 Internal Server Error**: Something went wrong on our end
+
+## Error Response Format
+
+All error responses follow this structure:
+
+```json {{ title: 'Error Response' }}
+{
+  "error": "Validation Error",
+  "message": "The given data was invalid.",
+  "errors": {
+    "check_in": [
+      "The check in field is required."
+    ],
+    "check_out": [
+      "The check out must be a date after check in."
+    ]
+  }
+}
+```
+
+## Common Errors
+
+### Authentication Errors
+
+```json {{ title: '401 Unauthorized' }}
+{
+  "error": "Unauthorized",
+  "message": "API key is required"
+}
+```
+
+**Solution**: Include your API key in the `X-API-Key` header.
 
 ---
 
-## Status codes
+### Validation Errors
 
-Here is a list of the different categories of status codes returned by the Protocol API. Use these to understand if a request was successful.
+```json {{ title: '422 Unprocessable Entity' }}
+{
+  "error": "Validation Error",
+  "message": "The given data was invalid.",
+  "errors": {
+    "customer_id": ["The customer id field is required."],
+    "check_in": ["The check in must be a valid date."]
+  }
+}
+```
 
-<Properties>
-  <Property name="2xx">
-    A 2xx status code indicates a successful response.
-  </Property>
-  <Property name="4xx">
-    A 4xx status code indicates a client error — this means it's a _you_
-    problem.
-  </Property>
-  <Property name="5xx">
-    A 5xx status code indicates a server error — you won't be seeing these.
-  </Property>
-</Properties>
+**Solution**: Check the `errors` object for specific field validation failures.
 
 ---
 
-## Error types
+### Rate Limit Errors
 
-<Row>
-  <Col>
+```json {{ title: '429 Too Many Requests' }}
+{
+  "error": "Too Many Requests",
+  "message": "Rate limit exceeded. Please try again later.",
+  "retry_after": 30
+}
+```
 
-    Whenever a request is unsuccessful, the Protocol API will return an error response with an error type and message. You can use this information to understand better what has gone wrong and how to fix it. Most of the error messages are pretty helpful and actionable.
+**Solution**: Wait for the time specified in `retry_after` (seconds) before making another request.
 
-    Here is a list of the two error types supported by the Protocol API — use these to understand what you have done wrong.
+## Handling Errors
 
-    <Properties>
-      <Property name="api_error">
-        This means that we made an error, which is highly speculative and unlikely.
-      </Property>
-      <Property name="invalid_request">
-        This means that you made an error, which is much more likely.
-      </Property>
-    </Properties>
+### JavaScript Example
 
-  </Col>
-  <Col>
-
-    ```bash {{ title: "Error response" }}
-    {
-      "type": "api_error",
-      "message": "No way this is happening!?",
-      "documentation_url": "https://protocol.chat/docs/errors/api_error"
+```javascript
+try {
+  const response = await fetch(url, options)
+  
+  if (!response.ok) {
+    const error = await response.json()
+    
+    if (response.status === 429) {
+      // Rate limited
+      await sleep(error.retry_after * 1000)
+      return retry()
     }
-    ```
+    
+    if (response.status === 422) {
+      // Validation error
+      console.error('Validation errors:', error.errors)
+    }
+    
+    throw new Error(error.message)
+  }
+  
+  return await response.json()
+} catch (error) {
+  console.error('API Error:', error)
+}
+```
 
-  </Col>
-</Row>
+### PHP Example
+
+```php
+try {
+    $response = $client->get($url);
+    $data = json_decode($response->getBody(), true);
+} catch (\GuzzleHttp\Exception\ClientException $e) {
+    $status = $e->getResponse()->getStatusCode();
+    $error = json_decode($e->getResponse()->getBody(), true);
+    
+    if ($status === 429) {
+        // Rate limited
+        sleep($error['retry_after']);
+        return retry();
+    }
+    
+    if ($status === 422) {
+        // Validation error
+        foreach ($error['errors'] as $field => $messages) {
+            echo "$field: " . implode(', ', $messages);
+        }
+    }
+    
+    throw new Exception($error['message']);
+}
+```
+
+## Need Help?
+
+If you encounter errors you can't resolve:
+
+1. Review your request in the [API Logs](http://localhost/developer/logs)
+2. Check your [API key permissions](http://localhost/developer/api-credentials)
+3. Contact [support](http://localhost/developer)
+
+<div className="not-prose">
+  <Button
+    href="http://localhost/developer"
+    variant="text"
+    arrow="right"
+    children="Go to Developer Portal"
+  />
+</div>

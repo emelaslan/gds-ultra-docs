@@ -185,25 +185,39 @@ function NavigationGroup({ group, className }) {
 
 export const navigation = [
   {
-    title: 'Guides',
+    title: 'Introduction',
     links: [
-      { title: 'Introduction', href: '/' },
-      { title: 'Quickstart', href: '/quickstart' },
-      { title: 'SDKs', href: '/sdks' },
+      { title: 'Getting started', href: '/' },
+      { title: 'Quick start', href: '/quickstart' },
       { title: 'Authentication', href: '/authentication' },
-      { title: 'Pagination', href: '/pagination' },
-      { title: 'Errors', href: '/errors' },
-      { title: 'Webhooks', href: '/webhooks' },
+      { title: 'Rate limits', href: '/rate-limits' },
     ],
   },
   {
-    title: 'Resources',
+    title: 'Core Resources',
     links: [
-      { title: 'Users', href: '/users' },
-      // { title: 'Conversations', href: '/conversations' },
-      // { title: 'Messages', href: '/messages' },
-      // { title: 'Groups', href: '/groups' },
-      // { title: 'Attachments', href: '/attachments' },
+      { title: 'Bookings', href: '/bookings' },
+      { title: 'Hotels', href: '/hotels' },
+      { title: 'Customers', href: '/customers' },
+      { title: 'Payments', href: '/payments' },
+    ],
+  },
+  {
+    title: 'Advanced',
+    links: [
+      { title: 'Webhooks', href: '/webhooks' },
+      { title: 'Errors', href: '/errors' },
+      { title: 'Pagination', href: '/pagination' },
+      { title: 'Filtering', href: '/filtering' },
+    ],
+  },
+  {
+    title: 'SDKs & Libraries',
+    links: [
+      { title: 'PHP', href: '/sdks/php' },
+      { title: 'JavaScript', href: '/sdks/javascript' },
+      { title: 'Python', href: '/sdks/python' },
+      { title: 'Community SDKs', href: '/sdks/community' },
     ],
   },
 ]
@@ -212,8 +226,7 @@ export function Navigation(props) {
   return (
     <nav {...props}>
       <ul role="list">
-        <TopLevelNavItem href="#">API</TopLevelNavItem>
-        <TopLevelNavItem href="#">Documentation</TopLevelNavItem>
+        <TopLevelNavItem href="http://localhost/developer">Developer Portal</TopLevelNavItem>
         <TopLevelNavItem href="#">Support</TopLevelNavItem>
         {navigation.map((group, groupIndex) => (
           <NavigationGroup
@@ -223,8 +236,8 @@ export function Navigation(props) {
           />
         ))}
         <li className="sticky bottom-0 z-10 mt-6 min-[416px]:hidden">
-          <Button href="#" variant="filled" className="w-full">
-            Sign in
+          <Button href="http://localhost/developer/api-credentials" variant="filled" className="w-full">
+            Get API Key
           </Button>
         </li>
       </ul>

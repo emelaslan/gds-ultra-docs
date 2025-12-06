@@ -1,101 +1,198 @@
 export const description =
-  'This guide will get you all set up and ready to use the Protocol API. We’ll cover how to get started an API client and how to make your first API request.'
+  'This guide will get you up and running with the GDS Ultra API in under 5 minutes.'
 
-# Quickstart
+# Quick Start
 
-This guide will get you all set up and ready to use the Protocol API. We'll cover how to get started using one of our API clients and how to make your first API request. We'll also look at where to go next to find all the information you need to take full advantage of our powerful REST API. {{ className: 'lead' }}
+This guide will walk you through getting started with the GDS Ultra API, from creating your first API key to making your first request. {{ className: 'lead' }}
 
 <Note>
-  Before you can make requests to the Protocol API, you will need to grab your
-  API key from your dashboard. You find it under [Settings &raquo; API](#).
+  Before you can make requests to the GDS Ultra API, you need to create an API key from your [Developer Portal](http://localhost/developer/api-credentials).
 </Note>
 
-## Choose your client
+## Step 1: Create an API Key
 
-Before making your first API request, you need to pick which API client you will use. In addition to good ol' cURL HTTP requests, Protocol offers clients for JavaScript, Python, and PHP. In the following example, you can see how to install each client.
+Before you can make requests to the GDS Ultra API, you need to create an API key:
 
-<CodeGroup>
+1. Log in to your GDS Ultra account
+2. Navigate to the [Developer Portal](http://localhost/developer)
+3. Click on **API Keys** in the sidebar
+4. Click **Create API Key**
+5. Give your key a name (e.g., "Production Key")
+6. Select the permissions you need:
+   - `bookings.read` - View bookings
+   - `bookings.write` - Create/update bookings
+   - `hotels.read` - Search hotels
+7. Click **Create**
+8. Copy your API key (you won't see it again!)
+
+<Note>
+  Keep your API keys secure! Never share them or commit them to version control.
+</Note>
+
+## Step 2: Make Your First Request
+
+With your API key, you can make your first request to the GDS Ultra API. Let's retrieve a list of bookings:
+
+<CodeGroup title="Request" tag="GET" label="/v1/bookings">
 
 ```bash {{ title: 'cURL' }}
-# cURL is most likely already installed on your machine
-curl --version
+curl http://localhost/api/v1/bookings \
+  -H "X-API-Key: gds_your_api_key_here"
 ```
 
-```bash {{ language: 'js' }}
-# Install the Protocol JavaScript SDK
-npm install @example/protocol-api --save
+```js {{ title: 'JavaScript' }}
+const response = await fetch('http://localhost/api/v1/bookings', {
+  headers: {
+    'X-API-Key': 'gds_your_api_key_here'
+  }
+})
+
+const bookings = await response.json()
+console.log(bookings)
 ```
 
-```bash {{ language: 'python' }}
-# Install the Protocol Python SDK
-pip install protocol_api
+```python {{ title: 'Python' }}
+import requests
+
+headers = {'X-API-Key': 'gds_your_api_key_here'}
+response = requests.get(
+    'http://localhost/api/v1/bookings',
+    headers=headers
+)
+
+bookings = response.json()
+print(bookings)
 ```
 
-```bash {{ language: 'php' }}
-# Install the Protocol PHP SDK
-composer require protocol/sdk
+```php {{ title: 'PHP' }}
+<?php
+
+use GuzzleHttp\Client;
+
+$client = new Client();
+$response = $client->get('http://localhost/api/v1/bookings', [
+    'headers' => [
+        'X-API-Key' => 'gds_your_api_key_here',
+    ],
+]);
+
+$bookings = json_decode($response->getBody(), true);
+var_dump($bookings);
 ```
 
 </CodeGroup>
 
-<div className="not-prose">
-  <Button
-    href="/sdks"
-    variant="text"
-    arrow="right"
-    children="Check out our list of first-party SDKs"
-  />
-</div>
+```json {{ title: 'Response' }}
+{
+  "data": [
+    {
+      "id": "BK-12345",
+      "customer_id": 101,
+      "hotel_id": 50,
+      "check_in": "2025-12-10",
+      "check_out": "2025-12-15",
+      "rooms": 2,
+      "total_price": 850.00,
+      "status": "confirmed"
+    }
+  ],
+  "meta": {
+    "total": 1,
+    "per_page": 15,
+    "current_page": 1
+  }
+}
+```
 
-## Making your first API request
+## Step 3: Create a Booking
 
-After picking your preferred client, you are ready to make your first call to the Protocol API. Below, you can see how to send a GET request to the Conversations endpoint to get a list of all your conversations. In the cURL example, results are limited to ten conversations, the default page length for each client.
+Now let's create a new booking:
 
-<CodeGroup tag="GET" label="/v1/conversations">
+<CodeGroup title="Request" tag="POST" label="/v1/bookings">
 
 ```bash {{ title: 'cURL' }}
-curl -G https://api.protocol.chat/v1/conversations \
-  -H "Authorization: Bearer {token}" \
-  -d limit=10
+curl -X POST http://localhost/api/v1/bookings \
+  -H "X-API-Key: gds_your_api_key_here" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "customer_id": 101,
+    "hotel_id": 50,
+    "check_in": "2025-12-10",
+    "check_out": "2025-12-15",
+    "rooms": 2,
+    "guests": 4
+  }'
 ```
 
 ```js
-import ApiClient from '@example/protocol-api'
+const response = await fetch('http://localhost/api/v1/bookings', {
+  method: 'POST',
+  headers: {
+    'X-API-Key': 'gds_your_api_key_here',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    customer_id: 101,
+    hotel_id: 50,
+    check_in: '2025-12-10',
+    check_out: '2025-12-15',
+    rooms: 2,
+    guests: 4
+  })
+})
 
-const client = new ApiClient(token)
-
-await client.conversations.list()
-```
-
-```python
-from protocol_api import ApiClient
-
-client = ApiClient(token)
-
-client.conversations.list()
-```
-
-```php
-$client = new \Protocol\ApiClient($token);
-
-$client->conversations->list();
+const booking = await response.json()
 ```
 
 </CodeGroup>
 
+```json {{ title: 'Response' }}
+{
+  "data": {
+    "id": "BK-67890",
+    "customer_id": 101,
+    "hotel_id": 50,
+    "check_in": "2025-12-10",
+    "check_out": "2025-12-15",
+    "rooms": 2,
+    "guests": 4,
+    "total_price": 850.00,
+    "status": "pending",
+    "created_at": "2025-12-06T03:00:00Z"
+  },
+  "message": "Booking created successfully"
+}
+```
+
+## Step 4: Set Up Webhooks
+
+Get real-time notifications when bookings are created or updated:
+
+1. Go to [Webhooks](http://localhost/developer/webhooks)
+2. Click **Create Webhook**
+3. Enter your endpoint URL (e.g., `https://yourapp.com/webhooks/gds-ultra`)
+4. Select events:
+   - `booking.created`
+   - `booking.updated`
+   - `payment.received`
+5. Click **Save**
+6. Copy the webhook secret for signature verification
+
 <div className="not-prose">
   <Button
-    href="/conversations"
+    href="/webhooks"
     variant="text"
     arrow="right"
-    children="Read the docs for the Conversations endpoint"
+    children="Read the webhooks guide"
   />
 </div>
 
 ## What's next?
 
-Great, you're now set up with an API client and have made your first request to the API. Here are a few links that might be handy as you venture further into the Protocol API:
+Great! You're now set up with the GDS Ultra API. Here are some resources to help you build amazing applications:
 
-- [Grab your API key from the Protocol dashboard](#)
-- [Check out the Conversations endpoint](/conversations)
-- [Learn about the different error messages in Protocol](/errors)
+- [View API Documentation](http://localhost/developer/api-documentation)
+- [Browse Code Examples](http://localhost/developer/code-examples)
+- [Explore SDKs & Libraries](http://localhost/developer/sdk-libraries)
+- [Learn about Webhooks](/webhooks)
+- [Understand Rate Limits](/rate-limits)

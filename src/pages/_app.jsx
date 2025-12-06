@@ -24,11 +24,28 @@ export default function App({ Component, pageProps }) {
     <>
       <Head>
         {router.pathname === '/' ? (
-          <title>Protocol API Reference</title>
+          <title>GDS Ultra API Documentation</title>
         ) : (
-          <title>{`${pageProps.title} - Protocol API Reference`}</title>
+          <title>{`${pageProps.title} - GDS Ultra API Documentation`}</title>
         )}
-        <meta name="description" content={pageProps.description} />
+        <meta
+          name="description"
+          content={pageProps.description || "Complete API documentation for GDS Ultra - The modern travel booking platform API"}
+        />
+        <meta property="og:title" content={router.pathname === '/' ? "GDS Ultra API Documentation" : `${pageProps.title} - GDS Ultra API Documentation`} />
+        <meta
+          property="og:description"
+          content="Build amazing travel applications with the GDS Ultra API"
+        />
+        <meta property="og:image" content="https://docs.gdsultra.com/og-image.png" />
+        <meta property="og:url" content="https://docs.gdsultra.com" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="GDS Ultra API Documentation" />
+        <meta
+          name="twitter:description"
+          content="Build amazing travel applications with the GDS Ultra API"
+        />
+        <link rel="icon" href="/favicon.ico" />
       </Head>
       <MDXProvider components={mdxComponents}>
         <Layout {...pageProps}>

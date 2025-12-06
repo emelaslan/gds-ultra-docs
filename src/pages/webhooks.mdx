@@ -1,173 +1,183 @@
 export const description =
-  'In this guide, we will look at how to register and consume webhooks to integrate your app with Protocol.'
+  'Subscribe to real-time events in your GDS Ultra account using webhooks.'
 
 # Webhooks
 
-In this guide, we will look at how to register and consume webhooks to integrate your app with Protocol. With webhooks, your app can know when something happens in Protocol, such as someone sending a message or adding a contact. {{ className: 'lead' }}
+Webhooks allow you to receive real-time HTTP notifications when events occur in your GDS Ultra account. {{ className: 'lead' }}
 
-## Registering webhooks
+## Overview
 
-To register a new webhook, you need to have a URL in your app that Protocol can call. You can configure a new webhook from the Protocol dashboard under [API settings](#). Give your webhook a name, pick the [events](#event-types) you want to listen for, and add your URL.
+Instead of polling the API for changes, webhooks push notifications to your server when important events happen. This is more efficient and allows you to respond immediately to changes.
 
-Now, whenever something of interest happens in your app, a webhook is fired off by Protocol. In the next section, we'll look at how to consume webhooks.
+## Available Events
 
-## Consuming webhooks
+GDS Ultra supports the following webhook events:
 
-When your app receives a webhook request from Protocol, check the `type` attribute to see what event caused it. The first part of the event type will tell you the payload type, e.g., a conversation, message, etc.
+- **booking.created**: Triggered when a new booking is created
+- **booking.updated**: Triggered when a booking is modified
+- **booking.cancelled**: Triggered when a booking is cancelled
+- **payment.received**: Triggered when a payment is successfully processed
+- **payment.failed**: Triggered when a payment fails
+- **customer.created**: Triggered when a new customer is registered
+- **customer.updated**: Triggered when customer information is updated
 
-```json {{ title: 'Example webhook payload' }}
+## Creating a Webhook
+
+You can create webhooks through the [Developer Portal](http://localhost/developer/webhooks):
+
+1. Navigate to **Webhooks** in the sidebar
+2. Click **Create Webhook**
+3. Enter your endpoint URL
+4. Select the events you want to receive
+5. Configure retry settings (optional)
+6. Click **Save**
+7. Copy your webhook secret
+
+<Note>
+  Your webhook endpoint must respond with a 2xx status code within 30 seconds, or the delivery will be considered failed.
+</Note>
+
+## Webhook Payload
+
+All webhook payloads follow this structure:
+
+```json {{ title: 'Example Payload' }}
 {
-  "id": "a056V7R7NmNRjl70",
-  "type": "conversation.updated",
-  "payload": {
-    "id": "WAz8eIbvDR60rouK"
-    // ...
+  "event": "booking.created",
+  "occurred_at": "2025-12-06T03:00:00Z",
+  "data": {
+    "id": "BK-12345",
+    "customer_id": 101,
+    "hotel_id": 50,
+    "check_in": "2025-12-10",
+    "check_out": "2025-12-15",
+    "rooms": 2,
+    "guests": 4,
+    "total_price": 850.00,
+    "status": "confirmed"
   }
 }
 ```
 
-In the example above, a conversation was `updated`, and the payload type is a `conversation`.
+## Verifying Webhook Signatures
+
+All webhook requests include an `X-GDS-Signature` header containing an HMAC SHA-256 signature. You should verify this signature to ensure the request came from GDS Ultra:
+
+### Node.js Example
+
+```javascript
+const crypto = require('crypto')
+
+function verifyWebhook(payload, signature, secret) {
+  const hmac = crypto.createHmac('sha256', secret)
+  const digest = hmac.update(payload).digest('hex')
+  
+  return crypto.timingSafeEqual(
+    Buffer.from(signature),
+    Buffer.from(digest)
+  )
+}
+
+// In your webhook handler
+app.post('/webhooks/gds-ultra', (req, res) => {
+  const signature = req.headers['x-gds-signature']
+  const payload = JSON.stringify(req.body)
+  
+  if (!verifyWebhook(payload, signature, process.env.WEBHOOK_SECRET)) {
+    return res.status(401).send('Invalid signature')
+  }
+  
+  // Process webhook...
+  res.status(200).send('OK')
+})
+```
+
+### PHP Example
+
+```php
+<?php
+
+function verifyWebhook($payload, $signature, $secret) {
+    $expected = hash_hmac('sha256', $payload, $secret);
+    return hash_equals($expected, $signature);
+}
+
+// In your webhook handler
+$payload = file_get_contents('php://input');
+$signature = $_SERVER['HTTP_X_GDS_SIGNATURE'];
+$secret = getenv('WEBHOOK_SECRET');
+
+if (!verifyWebhook($payload, $signature, $secret)) {
+    http_response_code(401);
+    exit('Invalid signature');
+}
+
+$event = json_decode($payload, true);
+// Process webhook...
+
+http_response_code(200);
+```
+
+## Retry Logic
+
+If your endpoint fails to respond with a 2xx status code, GDS Ultra will retry the webhook delivery:
+
+- **Attempt 1**: Immediate
+- **Attempt 2**: After 1 minute
+- **Attempt 3**: After 5 minutes
+- **Attempt 4**: After 30 minutes
+
+After 4 failed attempts, the webhook delivery is marked as failed and no further attempts are made.
+
+<Note>
+  You can view failed deliveries and manually retry them in the [Developer Portal](http://localhost/developer/webhooks).
+</Note>
+
+## Best Practices
+
+### Respond Quickly
+
+Always respond with 200 OK immediately, then process the webhook asynchronously. This prevents timeouts.
+
+```javascript
+app.post('/webhooks', async (req, res) => {
+  // Respond immediately
+  res.status(200).send('OK')
+  
+  // Process async
+  queue.add('process-webhook', req.body)
+})
+```
+
+### Handle Duplicates
+
+Webhooks may be delivered more than once. Use the `X-GDS-Delivery-ID` header to detect duplicates.
+
+```javascript
+const deliveryId = req.headers['x-gds-delivery-id']
+
+if (await isProcessed(deliveryId)) {
+  return res.status(200).send('Already processed')
+}
+
+await markAsProcessed(deliveryId)
+```
+
+## Testing Webhooks
+
+You can test your webhook endpoint directly from the Developer Portal:
+
+1. Go to your webhook settings
+2. Click **Test Webhook**
+3. Select an event type
+4. View the response from your endpoint
 
 <div className="not-prose">
   <Button
-    href="#event-types"
+    href="http://localhost/developer/webhooks"
     variant="text"
     arrow="right"
-    children="See all event types"
+    children="Manage your webhooks"
   />
 </div>
-
----
-
-## Event types
-
-<Row>
-  <Col>
-
-    <Properties>
-      <Property name="contact.created">
-        A new contact was created.
-      </Property>
-      <Property name="contact.updated">
-        An existing contact was updated.
-      </Property>
-      <Property name="contact.deleted">
-        A contact was successfully deleted.
-      </Property>
-      <Property name="conversation.created">
-        A new conversation was created.
-      </Property>
-      <Property name="conversation.updated">
-        An existing conversation was updated.
-      </Property>
-      <Property name="conversation.deleted">
-        A conversation was successfully deleted.
-      </Property>
-      <Property name="message.created">
-        A new message was created.
-      </Property>
-      <Property name="message.updated">
-        An existing message was updated.
-      </Property>
-      <Property name="message.deleted">
-        A message was successfully deleted.
-      </Property>
-      <Property name="group.created">
-        A new group was created.
-      </Property>
-      <Property name="group.updated">
-        An existing group was updated.
-      </Property>
-      <Property name="group.deleted">
-        A group was successfully deleted.
-      </Property>
-      <Property name="attachment.created">
-        A new attachment was created.
-      </Property>
-      <Property name="attachment.updated">
-        An existing attachment was updated.
-      </Property>
-      <Property name="attachment.deleted">
-        An attachment was successfully deleted.
-      </Property>
-    </Properties>
-
-  </Col>
-  <Col sticky>
-
-    ```json {{ 'title': 'Example payload' }}
-    {
-      "id": "a056V7R7NmNRjl70",
-      "type": "message.updated",
-      "payload": {
-        "id": "SIuAFUNKdSYHZF2w",
-        "conversation_id": "xgQQXg3hrtjh7AvZ",
-        "contact": {
-          "id": "WAz8eIbvDR60rouK",
-          "username": "KevinMcCallister",
-          "phone_number": "1-800-759-3000",
-          "avatar_url": "https://assets.protocol.chat/avatars/kevin.jpg",
-          "last_active_at": 705103200,
-          "created_at": 692233200
-        },
-        "message": "I’m traveling with my dad. He’s at a meeting. I hate meetings.",
-        "reactions": [],
-        "attachments": [],
-        "read_at": 705103200,
-        "created_at": 692233200,
-        "updated_at": 692233200
-      }
-    }
-    ```
-
-  </Col>
-</Row>
-
----
-
-## Security
-
-To know for sure that a webhook was, in fact, sent by Protocol instead of a malicious actor, you can verify the request signature. Each webhook request contains a header named `x-protocol-signature`, and you can verify this signature by using your secret webhook key. The signature is an HMAC hash of the request payload hashed using your secret key. Here is an example of how to verify the signature in your app:
-
-<CodeGroup title="Verifying a request">
-
-```js
-const signature = req.headers['x-protocol-signature']
-const hash = crypto.createHmac('sha256', secret).update(payload).digest('hex')
-
-if (hash === signature) {
-  // Request is verified
-} else {
-  // Request could not be verified
-}
-```
-
-```python
-from flask import request
-import hashlib
-import hmac
-
-signature = request.headers.get("x-protocol-signature")
-hash = hmac.new(bytes(secret, "ascii"), bytes(payload, "ascii"), hashlib.sha256)
-
-if hash.hexdigest() == signature:
-    # Request is verified
-else:
-    # Request could not be verified
-```
-
-```php
-$signature = $request['headers']['x-protocol-signature'];
-$hash = hash_hmac('sha256', $payload, $secret);
-
-if (hash_equals($hash, $signature)) {
-  // Request is verified
-} else {
-  // Request could not be verified
-}
-```
-
-</CodeGroup>
-
-If your generated signature matches the `x-protocol-signature` header, you can be sure that the request was truly coming from Protocol. It's essential to keep your secret webhook key safe — otherwise, you can no longer be sure that a given webhook was sent by Protocol. Don't commit your secret webhook key to GitHub!
 
